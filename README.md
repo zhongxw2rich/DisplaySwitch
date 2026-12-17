@@ -41,7 +41,7 @@
 ### 方式二：从源码一键编译（无需 Xcode，仅需 Command Line Tools）
 
 ```bash
-git clone https://github.com/<你的用户名>/DisplaySwitch.git
+git clone https://github.com/zhongxw2rich/DisplaySwitch.git
 cd DisplaySwitch
 chmod +x build.sh
 ./build.sh
