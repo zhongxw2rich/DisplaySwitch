@@ -1,0 +1,14 @@
+# Build artifacts
+DisplaySwitch.app/
+build/
+dist/
+*.zip
+*.dmg
+*.icns
+
+# macOS / IDE
+.DS_Store
+.swiftpm/
+.build/
+*.xcodeproj
+*.xcworkspace
