@@ -172,6 +172,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         togglePriItem.keyEquivalentModifierMask = [.control, .option, .command]
         togglePriItem.target = self
         togglePriItem.isEnabled = manager.primaryDisplay != nil
+        if let icon = NSImage(systemSymbolName: "power", accessibilityDescription: nil) {
+            icon.isTemplate = true
+            togglePriItem.image = icon
+        }
         menu.addItem(togglePriItem)
 
         let restoreAllItem = NSMenuItem(
