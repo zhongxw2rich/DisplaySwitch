@@ -29,8 +29,12 @@ done
 SOURCES=(
     Sources/PrivateDisplayBridge.swift
     Sources/DisplayManager.swift
+    Sources/WindowLayoutManager.swift
+    Sources/LayoutSelfTester.swift
+    Sources/ScreenPreviewManager.swift
     Sources/HotKeyManager.swift
     Sources/ControlPanelWindow.swift
+    Sources/AppAssignmentWindow.swift
     Sources/StatusBarController.swift
     Sources/main.swift
 )
@@ -38,6 +42,8 @@ SOURCES=(
 FRAMEWORKS=(
     -framework AppKit
     -framework SwiftUI
+    -framework ApplicationServices
+    -framework ScreenCaptureKit
     -framework CoreGraphics
     -framework IOKit
     -framework Carbon
@@ -65,8 +71,21 @@ fi
 cp Resources/Info.plist "${CONTENTS_DIR}/Info.plist"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
 
-echo "==> 进行本地 Ad-hoc 代码签名..."
-codesign --force --deep --sign - "${APP_BUNDLE}"
+SIGN_ID="${SIGN_IDENTITY:-}"
+if [ -z "${SIGN_ID}" ]; then
+    if security find-identity -v -p codesigning 2>/dev/null | grep -q "DisplaySwitch Local Dev"; then
+        SIGN_ID="DisplaySwitch Local Dev"
+    else
+        SIGN_ID="-"
+    fi
+fi
+
+if [ "${SIGN_ID}" = "-" ]; then
+    echo "==> 进行本地 Ad-hoc 代码签名..."
+else
+    echo "==> 使用本地证书签名 (${SIGN_ID})..."
+fi
+codesign --force --deep --sign "${SIGN_ID}" "${APP_BUNDLE}"
 
 if [ "${PACKAGE}" = true ]; then
     mkdir -p "${DIST_DIR}"

@@ -1,6 +1,5 @@
 import AppKit
 import Carbon
-import ServiceManagement
 
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
@@ -75,6 +74,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             openPanelItem.image = icon
         }
         menu.addItem(openPanelItem)
+
+        let assignAppItem = NSMenuItem(
+            title: "屏幕应用分配（全屏显示）...",
+            action: #selector(handleOpenAppAssignment),
+            keyEquivalent: ""
+        )
+        assignAppItem.target = self
+        if let icon = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: nil) {
+            icon.isTemplate = true
+            assignAppItem.image = icon
+        }
+        menu.addItem(assignAppItem)
         menu.addItem(.separator())
 
         // Title header
@@ -135,35 +146,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        // Quick Scene Actions
-        let hasSecondary = !manager.secondaryDisplays.isEmpty
-
-        let secOnlyItem = NSMenuItem(
-            title: "仅使用副屏（关闭主屏）",
-            action: #selector(handleUseSecondaryOnly),
-            keyEquivalent: ""
-        )
-        secOnlyItem.target = self
-        secOnlyItem.isEnabled = hasSecondary
-        if let icon = NSImage(systemSymbolName: "display", accessibilityDescription: nil) {
-            icon.isTemplate = true
-            secOnlyItem.image = icon
-        }
-        menu.addItem(secOnlyItem)
-
-        let priOnlyItem = NSMenuItem(
-            title: "仅使用主屏（关闭所有副屏）",
-            action: #selector(handleUsePrimaryOnly),
-            keyEquivalent: ""
-        )
-        priOnlyItem.target = self
-        priOnlyItem.isEnabled = hasSecondary
-        if let icon = NSImage(systemSymbolName: "laptopcomputer", accessibilityDescription: nil) {
-            icon.isTemplate = true
-            priOnlyItem.image = icon
-        }
-        menu.addItem(priOnlyItem)
-
+        // Quick Actions
         let togglePriItem = NSMenuItem(
             title: "快速切换主屏开/关",
             action: #selector(handleTogglePrimary),
@@ -190,110 +173,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             restoreAllItem.image = icon
         }
         menu.addItem(restoreAllItem)
-
-        menu.addItem(.separator())
-
-        // Automation Rules Section
-        let rulesHeader = NSMenuItem(title: "自动化规则", action: nil, keyEquivalent: "")
-        rulesHeader.isEnabled = false
-        menu.addItem(rulesHeader)
-
-        let autoOpenItem = NSMenuItem(
-            title: "副屏断开连接时自动打开主屏",
-            action: #selector(handleToggleAutoOpenPrimary),
-            keyEquivalent: ""
-        )
-        autoOpenItem.target = self
-        autoOpenItem.state = manager.autoOpenPrimaryOnSecondaryDisconnect ? .on : .off
-        menu.addItem(autoOpenItem)
-
-        let autoCloseItem = NSMenuItem(
-            title: "副屏接入连接时自动关闭主屏",
-            action: #selector(handleToggleAutoClosePrimary),
-            keyEquivalent: ""
-        )
-        autoCloseItem.target = self
-        autoCloseItem.state = manager.autoClosePrimaryOnSecondaryConnect ? .on : .off
-        menu.addItem(autoCloseItem)
-
-        let restoreQuitItem = NSMenuItem(
-            title: "退出软件时自动恢复所有已关闭屏幕",
-            action: #selector(handleToggleRestoreOnQuit),
-            keyEquivalent: ""
-        )
-        restoreQuitItem.target = self
-        restoreQuitItem.state = manager.restoreAllOnQuit ? .on : .off
-        menu.addItem(restoreQuitItem)
-
-        // Primary Display Selector Submenu
-        let primarySubmenuItem = NSMenuItem(title: "指定主屏（守护目标）", action: nil, keyEquivalent: "")
-        let primarySubmenu = NSMenu()
-        primarySubmenu.autoenablesItems = false
-
-        let autoPrimaryItem = NSMenuItem(
-            title: "自动（默认内置屏幕）",
-            action: #selector(handleSelectPrimaryKey(_:)),
-            keyEquivalent: ""
-        )
-        autoPrimaryItem.target = self
-        autoPrimaryItem.representedObject = ""
-        let currentPrefKey = manager.designatedPrimaryHardwareKey ?? ""
-        autoPrimaryItem.state = currentPrefKey.isEmpty ? .on : .off
-        primarySubmenu.addItem(autoPrimaryItem)
-        primarySubmenu.addItem(.separator())
-
-        for screen in screens {
-            let choice = NSMenuItem(
-                title: "\(screen.titleText) (\(screen.displayTypePrefix))",
-                action: #selector(handleSelectPrimaryKey(_:)),
-                keyEquivalent: ""
-            )
-            choice.target = self
-            choice.representedObject = screen.hardwareKey
-            choice.state = (currentPrefKey == screen.hardwareKey) ? .on : .off
-            primarySubmenu.addItem(choice)
-        }
-        primarySubmenuItem.submenu = primarySubmenu
-        menu.addItem(primarySubmenuItem)
-
-        // Launch at Login
-        if #available(macOS 13.0, *) {
-            let loginItem = NSMenuItem(
-                title: "开机自动启动",
-                action: #selector(handleToggleLaunchAtLogin),
-                keyEquivalent: ""
-            )
-            loginItem.target = self
-            loginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
-            menu.addItem(loginItem)
-        }
-
-        menu.addItem(.separator())
-
-        // Status & Quit
-        let statusLine = NSMenuItem(
-            title: "状态：\(manager.lastActionStatus)",
-            action: nil,
-            keyEquivalent: ""
-        )
-        statusLine.isEnabled = false
-        menu.addItem(statusLine)
-
-        let refreshItem = NSMenuItem(
-            title: "刷新显示器列表",
-            action: #selector(handleManualRefresh),
-            keyEquivalent: ""
-        )
-        refreshItem.target = self
-        menu.addItem(refreshItem)
-
-        let quitItem = NSMenuItem(
-            title: "退出 DisplaySwitch",
-            action: #selector(handleQuit),
-            keyEquivalent: "q"
-        )
-        quitItem.target = self
-        menu.addItem(quitItem)
     }
 
     // MARK: - Menu Actions
@@ -302,23 +181,13 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         ControlPanelController.shared.showWindow()
     }
 
+    @objc private func handleOpenAppAssignment() {
+        AppAssignmentWindowController.shared.showWindow()
+    }
+
     @objc private func handleToggleScreen(_ sender: NSMenuItem) {
         let displayID = CGDirectDisplayID(sender.tag)
         let res = manager.toggleDisplay(displayID)
-        if case .failure(let err) = res {
-            showErrorAlert(err.localizedDescription)
-        }
-    }
-
-    @objc private func handleUseSecondaryOnly() {
-        let res = manager.useSecondaryOnly()
-        if case .failure(let err) = res {
-            showErrorAlert(err.localizedDescription)
-        }
-    }
-
-    @objc private func handleUsePrimaryOnly() {
-        let res = manager.usePrimaryOnly()
         if case .failure(let err) = res {
             showErrorAlert(err.localizedDescription)
         }
@@ -334,44 +203,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func handleEnableAll() {
         _ = manager.enableAllDisplays()
-    }
-
-    @objc private func handleToggleAutoOpenPrimary() {
-        manager.autoOpenPrimaryOnSecondaryDisconnect.toggle()
-    }
-
-    @objc private func handleToggleAutoClosePrimary() {
-        manager.autoClosePrimaryOnSecondaryConnect.toggle()
-    }
-
-    @objc private func handleToggleRestoreOnQuit() {
-        manager.restoreAllOnQuit.toggle()
-    }
-
-    @objc private func handleSelectPrimaryKey(_ sender: NSMenuItem) {
-        let key = (sender.representedObject as? String) ?? ""
-        manager.designatedPrimaryHardwareKey = key.isEmpty ? nil : key
-    }
-
-    @objc private func handleToggleLaunchAtLogin() {
-        guard #available(macOS 13.0, *) else { return }
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            showErrorAlert("设置开机自启失败：请先将 DisplaySwitch.app 移动到 /Applications（应用程序）目录后再试。\n(\(error.localizedDescription))")
-        }
-    }
-
-    @objc private func handleManualRefresh() {
-        manager.refreshDisplays()
-    }
-
-    @objc private func handleQuit() {
-        NSApplication.shared.terminate(nil)
     }
 
     private func showErrorAlert(_ message: String) {

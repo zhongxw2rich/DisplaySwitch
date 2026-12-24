@@ -83,6 +83,13 @@ private struct ControlPanelView: View {
                 Spacer()
 
                 Button {
+                    AppAssignmentWindowController.shared.showWindow()
+                } label: {
+                    Label("应用分配", systemImage: "rectangle.split.2x1")
+                }
+                .controlSize(.small)
+
+                Button {
                     manager.refreshDisplays()
                 } label: {
                     Label("刷新", systemImage: "arrow.clockwise")

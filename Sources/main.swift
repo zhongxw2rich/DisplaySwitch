@@ -17,8 +17,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         DisplayManager.shared.startMonitoring()
+        _ = WindowLayoutManager.shared
         HotKeyManager.shared.registerDefaultHotKeys()
         statusBarController = StatusBarController()
+
+        // Automated self-test mode: `--self-test <reportPath>`
+        if let flagIdx = CommandLine.arguments.firstIndex(of: "--self-test") {
+            let reportPath = (flagIdx + 1 < CommandLine.arguments.count)
+                ? CommandLine.arguments[flagIdx + 1]
+                : "/tmp/displayswitch_selftest.txt"
+            Task { @MainActor in
+                await LayoutSelfTester.run(reportPath: reportPath)
+                NSApplication.shared.terminate(nil)
+            }
+            return
+        }
 
         // Show visual Control Panel window immediately on launch unless --silent is passed
         if !CommandLine.arguments.contains("--silent") {
